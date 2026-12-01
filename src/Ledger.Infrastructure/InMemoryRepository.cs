@@ -19,8 +19,27 @@ public sealed class InMemoryRepository<T> : IRepository<T> where T : IEntity
         }
     }
 
-    public IReadOnlyList<T> GetAll()
+    public async Task<T?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return _items.GetValueOrDefault(id);
+    }
+
+    public async Task AddAsync(T entity, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (!_items.TryAdd(entity.Id, entity))
+        {
+            throw new InvalidOperationException($"Entity {entity.Id} already exists.");
+        }
+    }
+
+    public async Task<IReadOnlyList<T>> GetAllAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
         return _items.Values.ToList();
     }
 }

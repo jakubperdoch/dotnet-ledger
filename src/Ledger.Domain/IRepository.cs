@@ -2,7 +2,7 @@ namespace Ledger.Domain;
 
 public interface IRepository<T> where T : IEntity
 {
-    T? GetById(Guid id);
-    void Add(T entity);
-    IReadOnlyList<T> GetAll();
+    Task<T?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task AddAsync(T entity, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<T>> GetAllAsync(CancellationToken cancellationToken = default);
 }

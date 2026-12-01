@@ -11,16 +11,18 @@ public sealed class TransferService
         _accounts = accounts;
     }
 
-    public void Transfer(Guid fromId, Guid toId, Money amount, string? description = null)
+
+    public async Task TransferAsync(Guid fromId, Guid toId, Money amount,
+        string? description = null, CancellationToken cancellationToken = default)
     {
         if (fromId == toId)
         {
             throw new ArgumentException("Cannot transfer money to same account.", nameof(fromId));
         }
 
-        Account from = _accounts.GetById(fromId) ?? throw new AccountNotFoundException(fromId);
-        Account to = _accounts.GetById(toId) ?? throw new AccountNotFoundException(toId);
-
+        Account from = await _accounts.GetByIdAsync(fromId, cancellationToken) ??
+                       throw new AccountNotFoundException(fromId);
+        Account to = await _accounts.GetByIdAsync(toId, cancellationToken) ?? throw new AccountNotFoundException(toId);
 
         if (from.Currency != to.Currency)
         {

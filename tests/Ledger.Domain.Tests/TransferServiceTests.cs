@@ -15,7 +15,7 @@ public class TransferServiceTests
     }
 
     [Fact]
-    public void Transfer_ValidInput_MovesMoneyBetweenAccounts()
+    public async Task Transfer_ValidInput_MovesMoneyBetweenAccounts()
     {
         Account from = new("Alice", Currency.EUR);
         Account to = new("Bob", Currency.EUR);
@@ -24,7 +24,7 @@ public class TransferServiceTests
         _repository.Add(from);
         _repository.Add(to);
 
-        _sut.Transfer(from.Id, to.Id, new Money(75m, Currency.EUR), "Rent");
+        await _sut.TransferAsync(from.Id, to.Id, new Money(75m, Currency.EUR), "Rent");
 
         Assert.Equal(new Money(125m, Currency.EUR), from.Balance);
         Assert.Equal(new Money(75m, Currency.EUR), to.Balance);
@@ -40,22 +40,22 @@ public class TransferServiceTests
     }
 
     [Fact]
-    public void Transfer_SameAccount_Throws()
+    public async Task Transfer_SameAccount_Throws()
     {
         Account account = new("Alice", Currency.EUR);
         account.Deposit(new Money(100m, Currency.EUR));
 
         _repository.Add(account);
 
-        Assert.Throws<ArgumentException>(() =>
-            _sut.Transfer(account.Id, account.Id, new Money(50m, Currency.EUR)));
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await _sut.TransferAsync(account.Id, account.Id, new Money(50m, Currency.EUR)));
 
         Assert.Equal(new Money(100m, Currency.EUR), account.Balance);
         Assert.Single(account.Transactions);
     }
 
     [Fact]
-    public void Transfer_DifferentCurrencies_Throws()
+    public async Task Transfer_DifferentCurrencies_Throws()
     {
         Account from = new("Alice", Currency.EUR);
         Account to = new("Bob", Currency.USD);
@@ -64,8 +64,8 @@ public class TransferServiceTests
         _repository.Add(from);
         _repository.Add(to);
 
-        Assert.Throws<InvalidOperationException>(() =>
-            _sut.Transfer(from.Id, to.Id, new Money(50m, Currency.EUR)));
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await _sut.TransferAsync(from.Id, to.Id, new Money(50m, Currency.EUR)));
 
         Assert.Equal(new Money(100m, Currency.EUR), from.Balance);
         Assert.Equal(Money.Zero(Currency.USD), to.Balance);
@@ -73,7 +73,7 @@ public class TransferServiceTests
     }
 
     [Fact]
-    public void Transfer_InsufficientFunds_Throws()
+    public async Task Transfer_InsufficientFunds_Throws()
     {
         Account from = new("Alice", Currency.EUR);
         Account to = new("Bob", Currency.EUR);
@@ -82,8 +82,8 @@ public class TransferServiceTests
         _repository.Add(from);
         _repository.Add(to);
 
-        Assert.Throws<InsufficientFundsException>(() =>
-            _sut.Transfer(from.Id, to.Id, new Money(100m, Currency.EUR)));
+        await Assert.ThrowsAsync<InsufficientFundsException>(async () =>
+            await _sut.TransferAsync(from.Id, to.Id, new Money(100m, Currency.EUR)));
 
         Assert.Equal(new Money(50m, Currency.EUR), from.Balance);
         Assert.Equal(Money.Zero(Currency.EUR), to.Balance);
@@ -93,7 +93,7 @@ public class TransferServiceTests
     [Theory]
     [InlineData(0)]
     [InlineData(-50)]
-    public void Transfer_NonPositiveAmount_Throws(decimal invalidAmount)
+    public async Task Transfer_NonPositiveAmount_Throws(decimal invalidAmount)
     {
         Account from = new("Alice", Currency.EUR);
         Account to = new("Bob", Currency.EUR);
@@ -102,8 +102,8 @@ public class TransferServiceTests
         _repository.Add(from);
         _repository.Add(to);
 
-        Assert.Throws<ArgumentException>(() =>
-            _sut.Transfer(from.Id, to.Id, new Money(invalidAmount, Currency.EUR)));
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await _sut.TransferAsync(from.Id, to.Id, new Money(invalidAmount, Currency.EUR)));
 
         Assert.Equal(new Money(100m, Currency.EUR), from.Balance);
         Assert.Equal(Money.Zero(Currency.EUR), to.Balance);
@@ -111,22 +111,22 @@ public class TransferServiceTests
     }
 
     [Fact]
-    public void Transfer_UnknownFromAccount_Throws()
+    public async Task Transfer_UnknownFromAccount_Throws()
     {
         Guid unknownId = Guid.NewGuid();
         Account to = new("Bob", Currency.EUR);
 
         _repository.Add(to);
 
-        AccountNotFoundException ex = Assert.Throws<AccountNotFoundException>(() =>
-            _sut.Transfer(unknownId, to.Id, new Money(50m, Currency.EUR)));
+        AccountNotFoundException ex = await Assert.ThrowsAsync<AccountNotFoundException>(async () =>
+            await _sut.TransferAsync(unknownId, to.Id, new Money(50m, Currency.EUR)));
 
         Assert.Equal(unknownId, ex.AccountId);
         Assert.Equal(Money.Zero(Currency.EUR), to.Balance);
     }
 
     [Fact]
-    public void Transfer_UnknownToAccount_Throws()
+    public async Task Transfer_UnknownToAccount_Throws()
     {
         Account from = new("Alice", Currency.EUR);
         from.Deposit(new Money(100m, Currency.EUR));
@@ -134,8 +134,8 @@ public class TransferServiceTests
 
         _repository.Add(from);
 
-        AccountNotFoundException ex = Assert.Throws<AccountNotFoundException>(() =>
-            _sut.Transfer(from.Id, unknownId, new Money(50m, Currency.EUR)));
+        AccountNotFoundException ex = await Assert.ThrowsAsync<AccountNotFoundException>(async () =>
+            await _sut.TransferAsync(from.Id, unknownId, new Money(50m, Currency.EUR)));
 
         Assert.Equal(unknownId, ex.AccountId);
         Assert.Equal(new Money(100m, Currency.EUR), from.Balance);
